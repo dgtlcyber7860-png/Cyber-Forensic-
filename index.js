@@ -5,21 +5,51 @@ const path = require('path');
 const app = express();
 app.use(cors());
 
-// ============ 1 SE 5 TAK CHUNKS LOAD KARO (REQUIRE METHOD) ============
+// ============ 1 SE 36 TAK CHUNKS LOAD KARO (REQUIRE METHOD) ============
 console.log('⏳ Loading data...');
 
 let data = [];
 const CHUNKS = [
-  'data_part1.json',
-  'data_part2.json',
-  'data_part3.json',
-  'data_part4.json',
-  'data_part5.json'
+  'Api/Api_part1.json',
+  'Api/Api_part2.json',
+  'Api/Api_part3.json',
+  'Api/Api_part4.json',
+  'Api/Api_part5.json',
+  'Api/Api_part6.json',
+  'Api/Api_part7.json',
+  'Api/Api_part8.json',
+  'Api/Api_part9.json',
+  'Api/Api_part10.json',
+  'Api/Api_part11.json',
+  'Api/Api_part12.json',
+  'Api/Api_part13.json',
+  'Api/Api_part14.json',
+  'Api/Api_part15.json',
+  'Api/Api_part16.json',
+  'Api/Api_part17.json',
+  'Api/Api_part18.json',
+  'Api/Api_part19.json',
+  'Api/Api_part20.json',
+  'Api/Api_part21.json',
+  'Api/Api_part22.json',
+  'Api/Api_part23.json',
+  'Api/Api_part24.json',
+  'Api/Api_part25.json',
+  'Api/Api_part26.json',
+  'Api/Api_part27.json',
+  'Api/Api_part28.json',
+  'Api/Api_part29.json',
+  'Api/Api_part30.json',
+  'Api/Api_part31.json',
+  'Api/Api_part32.json',
+  'Api/Api_part33.json',
+  'Api/Api_part34.json',
+  'Api/Api_part35.json',
+  'Api/Api_part36.json'
 ];
 
 CHUNKS.forEach(file => {
   try {
-    // Vercel ke liye require sabse best hai, yeh file ko miss nahi karta
     const chunk = require('./' + file);
     chunk.forEach(item => data.push(item));
     console.log('✅ ' + file + ' → ' + chunk.length + ' records');
@@ -29,7 +59,6 @@ CHUNKS.forEach(file => {
 });
 
 console.log('📊 Total records:', data.length);
-// Agar data khali hai toh crash na ho, isliye check laga diya
 console.log('📋 Columns:', data.length > 0 ? Object.keys(data[0]).join(', ') : 'No data');
 
 // ============ INDEXES BANAO ============
@@ -58,6 +87,41 @@ function searchByNumber(q) {
   const digits = String(q).replace(/\D/g, '');
   if (digits.length < 3) return [];
 
+  // 10 digit ka strict check
+  if (digits.length === 10) {
+    const results = [];
+    const seen = new Set();
+
+    // Exact 10 digit match
+    if (indexByNumber[digits] !== undefined) {
+      const i = indexByNumber[digits];
+      results.push(data[i]);
+      seen.add(i);
+    }
+
+    // 91 + 10 digit match
+    const with91 = '91' + digits;
+    if (indexByNumber[with91] !== undefined && !seen.has(indexByNumber[with91])) {
+      const i = indexByNumber[with91];
+      results.push(data[i]);
+      seen.add(i);
+    }
+
+    // Agar exact match nahi mila toh last 10 digit se check karo
+    if (results.length === 0) {
+      for (const num in indexByNumber) {
+        if (num.endsWith(digits) && !seen.has(indexByNumber[num])) {
+          results.push(data[indexByNumber[num]]);
+          seen.add(indexByNumber[num]);
+          if (results.length >= 20) break;
+        }
+      }
+    }
+
+    return results;
+  }
+
+  // Baki numbers ke liye normal search
   const results = [];
   const seen = new Set();
 
@@ -65,15 +129,6 @@ function searchByNumber(q) {
     const i = indexByNumber[digits];
     results.push(data[i]);
     seen.add(i);
-  }
-
-  if (digits.length === 10) {
-    const with91 = '91' + digits;
-    if (indexByNumber[with91] !== undefined && !seen.has(indexByNumber[with91])) {
-      const i = indexByNumber[with91];
-      results.push(data[i]);
-      seen.add(i);
-    }
   }
 
   if (digits.length >= 10 && results.length === 0) {
@@ -227,12 +282,10 @@ app.get('/health', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-// Vercel khud isko handle karega, local testing ke liye listen zaroori hai
 if (process.env.NODE_ENV !== 'production') {
   app.listen(PORT, '0.0.0.0', () => {
     console.log('🚀 Server running on port ' + PORT);
   });
 }
 
-// Vercel ke liye export karna zaroori hai
-module.exports = app; 
+module.exports = app;
