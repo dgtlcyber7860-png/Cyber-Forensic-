@@ -6,7 +6,7 @@ const path = require('path');
 const app = express();
 app.use(cors());
 
-// Vercel Environment Variables se 3 URLs aayenge
+// Vercel Environment Variables se 3 URLs
 const uri1 = process.env.MONGO_URI_1; 
 const uri2 = process.env.MONGO_URI_2; 
 const uri3 = process.env.MONGO_URI_3; 
@@ -15,7 +15,7 @@ const client1 = new MongoClient(uri1);
 const client2 = new MongoClient(uri2);
 const client3 = new MongoClient(uri3);
 
-// Caching mechanism (Vercel connection limit bachane ke liye)
+// Caching mechanism
 let cachedCollection1 = null;
 let cachedCollection2 = null;
 let cachedCollection3 = null;
@@ -33,11 +33,7 @@ async function getDBs() {
     await client3.connect();
     cachedCollection3 = client3.db("forensic").collection("records");
   }
-  return { 
-    col1: cachedCollection1, 
-    col2: cachedCollection2, 
-    col3: cachedCollection3 
-  };
+  return { col1: cachedCollection1, col2: cachedCollection2, col3: cachedCollection3 };
 }
 
 // ================= HTML PAGE SERVE =================
@@ -71,15 +67,19 @@ app.get('/search', async (req, res) => {
       query = { Name: { $regex: q, $options: 'i' } };
     }
 
-    // Teeno databases me ek saath parallel search karo
-    const [res1, res2, res3] = await Promise.all([
+    // Teeno databases me ek saath parallel search karo (Super Safe)
+    const results = await Promise.allSettled([
       col1.find(query).limit(10).toArray(),
       col2.find(query).limit(10).toArray(),
       col3.find(query).limit(10).toArray()
     ]);
 
-    // Teeno ka data merge karo
-    const finalResults = [...res1, ...res2, ...res3];
+    let finalResults = [];
+
+    // Jo database success hua hai, uska data add karo
+    if (results[0].status === 'fulfilled') finalResults.push(...results[0].value);
+    if (results[1].status === 'fulfilled') finalResults.push(...results[1].value);
+    if (results[2].status === 'fulfilled') finalResults.push(...results[2].value);
 
     if (finalResults.length === 0) {
       return res.json({ query: q, found: false, count: 0, message: 'Data me nahi hai' });
@@ -111,14 +111,18 @@ app.get('/number/:num', async (req, res) => {
       ]
     };
 
-    const [res1, res2, res3] = await Promise.all([
+    const results = await Promise.allSettled([
       col1.find(query).limit(10).toArray(),
       col2.find(query).limit(10).toArray(),
       col3.find(query).limit(10).toArray()
     ]);
 
-    const results = [...res1, ...res2, ...res3];
-    res.json({ query: req.params.num, count: results.length, data: results });
+    let finalResults = [];
+    if (results[0].status === 'fulfilled') finalResults.push(...results[0].value);
+    if (results[1].status === 'fulfilled') finalResults.push(...results[1].value);
+    if (results[2].status === 'fulfilled') finalResults.push(...results[2].value);
+
+    res.json({ query: req.params.num, count: finalResults.length, data: finalResults });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -131,14 +135,18 @@ app.get('/name/:name', async (req, res) => {
     
     const query = { Name: { $regex: req.params.name, $options: 'i' } };
 
-    const [res1, res2, res3] = await Promise.all([
+    const results = await Promise.allSettled([
       col1.find(query).limit(10).toArray(),
       col2.find(query).limit(10).toArray(),
       col3.find(query).limit(10).toArray()
     ]);
 
-    const results = [...res1, ...res2, ...res3];
-    res.json({ query: req.params.name, count: results.length, data: results });
+    let finalResults = [];
+    if (results[0].status === 'fulfilled') finalResults.push(...results[0].value);
+    if (results[1].status === 'fulfilled') finalResults.push(...results[1].value);
+    if (results[2].status === 'fulfilled') finalResults.push(...results[2].value);
+
+    res.json({ query: req.params.name, count: finalResults.length, data: finalResults });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
